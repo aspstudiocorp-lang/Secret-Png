@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stego Secret Web</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #0f0f0f;
+      color: #fff;
+    }
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      cursor: pointer;
+      background: #00ffcc;
+      color: #000;
+      font-weight: bold;
+    }
+    #outputImg {
+      margin-top: 20px;
+      max-width: 100%;
+      border: 2px solid #00ffcc;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📷 Stego Secret</h1>
+  <p>Sembunyikan pesan rahasia di dalam gambar (berbasis HTML + JS)</p>
+
+  <input type="file" id="fileInput" accept="image/*"><br>
+  <input type="text" id="message" placeholder="Masukkan pesan rahasia"><br>
+  <input type="password" id="password" placeholder="Password (opsional)"><br>
+  <button onclick="hideMessage()">🔒 Sembunyikan</button>
+  <button onclick="revealMessage()">🔓 Buka Pesan</button>
+
+  <h3>Hasil:</h3>
+  <img id="outputImg">
+  <pre id="outputText"></pre>
+
+  <script>
+    let baseImageData = null;
+    const marker = "SECRETMSG:";
+
+    // Baca gambar
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+      const reader = new FileReader();
+      reader.onload = function() {
+        baseImageData = reader.result;
+        document.getElementById("outputImg").src = baseImageData;
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    // Fungsi sembunyikan pesan
+    function hideMessage() {
+      if (!baseImageData) {
+        alert("Upload gambar dulu!");
+        return;
+      }
+      const message = document.getElementById("message").value;
+      const password = document.getElementById("password").value;
+
+      let secret = marker + message;
+      if (password) {
+        secret = marker + btoa(password + "|" + message);
+      }
+
+      // Gabungkan base64 + pesan
+      const stegoData = baseImageData + secret;
+
+      // Buat link download
+      const link = document.createElement("a");
+      link.href = stegoData;
+      link.download = "gambar_rahasia.png";
+      link.click();
+
+      alert("Pesan berhasil disisipkan!");
+    }
+
+    // Fungsi buka pesan
+    function revealMessage() {
+      if (!baseImageData) {
+        alert("Upload gambar dulu!");
+        return;
+      }
+      const password = document.getElementById("password").value;
+
+      // Cari marker
+      const idx = baseImageData.indexOf(marker);
+      if (idx === -1) {
+        document.getElementById("outputText").textContent = "❌ Tidak ada pesan rahasia.";
+        return;
+      }
+
+      let secret = baseImageData.substring(idx + marker.length);
+
+      // Jika pakai password
+      if (secret.startsWith("U")) { // base64 encoded
+        try {
+          const decoded = atob(secret);
+          const parts = decoded.split("|");
+          if (password && parts[0] === password) {
+            document.getElementById("outputText").textContent = "Pesan: " + parts[1];
+          } else {
+            document.getElementById("outputText").textContent = "🔑 Password salah!";
+          }
+        } catch {
+          document.getElementById("outputText").textContent = "❌ Data rusak.";
+        }
+      } else {
+        document.getElementById("outputText").textContent = "Pesan: " + secret;
+      }
+    }
+  </script>
+</body>
+</html>
